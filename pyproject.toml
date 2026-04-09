@@ -1,0 +1,12 @@
+[project]
+name = "data-insight-web-app"
+version = "0.1.0"
+description = "Upload, clean, analyze, and query datasets through a Flask web app."
+requires-python = ">=3.11"
+dependencies = [
+    "flask==3.1.0",
+    "openpyxl==3.1.5",
+    "pandas==3.0.2",
+    "plotly==6.0.1",
+    "python-dotenv==1.0.1",
+]

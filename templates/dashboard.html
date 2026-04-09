@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<section class="dashboard-header">
+    <div>
+        <p class="eyebrow">Current dataset</p>
+        <h1>{{ payload.file_name }}</h1>
+        <p class="lede">{{ payload.row_count }} rows across {{ payload.column_count }} columns.</p>
+    </div>
+    <a class="secondary-action" href="{{ url_for('upload.home') }}">Upload Another File</a>
+</section>
+
+{% if payload.warnings %}
+<section class="warning-panel">
+    <h2>Cleanup Notes</h2>
+    <ul>
+        {% for warning in payload.warnings %}
+        <li>{{ warning }}</li>
+        {% endfor %}
+    </ul>
+</section>
+{% endif %}
+
+<section class="stats-grid">
+    <article class="stat-card">
+        <span>Rows</span>
+        <strong>{{ payload.row_count }}</strong>
+    </article>
+    <article class="stat-card">
+        <span>Columns</span>
+        <strong>{{ payload.column_count }}</strong>
+    </article>
+    <article class="stat-card">
+        <span>Date Column</span>
+        <strong>{{ payload.semantic_columns.date or "Not detected" }}</strong>
+    </article>
+    <article class="stat-card">
+        <span>Primary Metric</span>
+        <strong>{{ payload.semantic_columns.sales or "Not detected" }}</strong>
+    </article>
+</section>
+
+<section class="dashboard-grid">
+    <article class="panel">
+        <div class="panel-heading">
+            <h2>Chart Builder</h2>
+            <p>Create an interactive view from the uploaded data.</p>
+        </div>
+        <form id="chartForm" class="control-grid">
+            <label>
+                Chart Type
+                <select name="chart_type">
+                    {% for chart_type in ["bar", "line", "pie", "histogram"] %}
+                    <option value="{{ chart_type }}" {% if chart_request.chart_type == chart_type %}selected{% endif %}>{{ chart_type|capitalize }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label>
+                X Axis
+                <select name="x_column">
+                    <option value="">Select column</option>
+                    {% for column in payload.columns %}
+                    <option value="{{ column }}" {% if chart_request.x_column == column %}selected{% endif %}>{{ column }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label>
+                Y Axis
+                <select name="y_column">
+                    <option value="">Select column</option>
+                    {% for column in payload.columns %}
+                    <option value="{{ column }}" {% if chart_request.y_column == column %}selected{% endif %}>{{ column }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <button type="submit">Update Chart</button>
+        </form>
+        <div id="chartContainer" class="chart-surface">{{ chart_html|safe }}</div>
+    </article>
+
+    <article class="panel">
+        <div class="panel-heading">
+            <h2>Ask the Data</h2>
+            <p>Example: <code>2018 to 2025 sales record and which product sold the most</code></p>
+        </div>
+        <form id="queryForm" class="query-form">
+            <textarea name="query" rows="4" placeholder="Type your question here"></textarea>
+            <button type="submit">Search</button>
+        </form>
+        <div id="queryResult" class="query-result empty-state">Query results will appear here.</div>
+    </article>
+
+    <article class="panel">
+        <div class="panel-heading">
+            <h2>Column Details</h2>
+            <p>Quick schema and missing-value overview.</p>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Column</th>
+                        <th>Type</th>
+                        <th>Missing</th>
+                        <th>Missing %</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in payload.column_details %}
+                    <tr>
+                        <td>{{ item.name }}</td>
+                        <td>{{ item.dtype }}</td>
+                        <td>{{ item.missing }}</td>
+                        <td>{{ item.missing_percent }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </article>
+
+    <article class="panel">
+        <div class="panel-heading">
+            <h2>Preview</h2>
+            <p>First {{ payload.preview_rows|length }} cleaned rows.</p>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        {% for column in payload.columns %}
+                        <th>{{ column }}</th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in payload.preview_rows %}
+                    <tr>
+                        {% for column in payload.columns %}
+                        <td>{{ row[column] }}</td>
+                        {% endfor %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </article>
+
+    <article class="panel">
+        <div class="panel-heading">
+            <h2>Summary Statistics</h2>
+            <p>Numeric snapshot for the most relevant columns.</p>
+        </div>
+        {% if payload.summary_stats %}
+        <div class="summary-grid">
+            {% for column, stats in payload.summary_stats.items() %}
+            <div class="summary-card">
+                <h3>{{ column }}</h3>
+                <p>Mean: {{ stats.mean }}</p>
+                <p>Median: {{ stats.median }}</p>
+                <p>Mode: {{ stats.mode }}</p>
+                <p>Min: {{ stats.min }}</p>
+                <p>Max: {{ stats.max }}</p>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">No numeric columns were detected for summary statistics.</div>
+        {% endif %}
+    </article>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+window.dashboardConfig = {
+    chartEndpoint: "{{ url_for('data.chart_api') }}",
+    queryEndpoint: "{{ url_for('query.run_query') }}"
+};
+</script>
+{% endblock %}

@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}Upload Dataset{% endblock %}
+
+{% block content %}
+<section class="hero-card">
+    <div>
+        <p class="eyebrow">Open-source data tool</p>
+        <h1>Upload messy datasets and turn them into usable insights.</h1>
+        <p class="lede">
+            Drop in CSV, Excel, or JSON files. The app cleans common formatting issues, previews the dataset,
+            builds charts, and lets you ask focused questions in plain language.
+        </p>
+    </div>
+    <form class="upload-form" action="{{ url_for('upload.upload_file') }}" method="post" enctype="multipart/form-data">
+        <label class="file-picker" for="dataset">Choose Dataset</label>
+        <input id="dataset" name="dataset" type="file" accept=".csv,.xlsx,.json" required>
+        <button type="submit">Analyze File</button>
+        <p class="help-text">Supported formats: CSV, XLSX, JSON. Maximum size follows your environment setting.</p>
+        {% if error %}
+        <p class="message error">{{ error }}</p>
+        {% endif %}
+    </form>
+</section>
+
+<section class="feature-grid">
+    <article class="feature-card">
+        <h2>Messy Data Cleanup</h2>
+        <p>Normalizes column names, removes empty rows, coerces dates and numbers, and keeps warnings visible.</p>
+    </article>
+    <article class="feature-card">
+        <h2>Interactive Charts</h2>
+        <p>Switch between bar, line, pie, and histogram views using the uploaded dataset columns.</p>
+    </article>
+    <article class="feature-card">
+        <h2>Smart Search</h2>
+        <p>Ask questions like top products, average metrics, or sales trends over a selected year range.</p>
+    </article>
+</section>
+{% endblock %}
